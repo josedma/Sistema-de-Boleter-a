@@ -1,7 +1,5 @@
 <?php
-// ============================================================
-//  CINE REGIO - Consulta Pública de Boletas
-// ============================================================
+
 
 require_once __DIR__ . '/includes/auth.php';
 require_once __DIR__ . '/includes/db.php';
@@ -9,25 +7,17 @@ require_once __DIR__ . '/includes/funciones.php';
 
 $config   = getConfig();
 $boleta   = null;
-$boletas  = [];
 $busqueda = '';
-$tipoBusq = 'codigo';
 $error    = '';
-$buscado  = false;
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $buscado  = true;
-    $tipoBusq = $_POST['tipo'] ?? 'codigo';
     $busqueda = trim($_POST['busqueda'] ?? '');
 
     if ($busqueda === '') {
-        $error = 'Ingresa un código o cédula para buscar.';
-    } elseif ($tipoBusq === 'codigo') {
-        $boleta = getBoleta($busqueda);
-        if (!$boleta) $error = 'No se encontró ninguna boleta con ese código.';
+        $error = 'Ingresa un codigo para buscar.';
     } else {
-        $boletas = getBoletasPorCedula($busqueda);
-        if (empty($boletas)) $error = 'No se encontraron boletas para esa cédula.';
+        $boleta = getBoleta($busqueda);
+        if (!$boleta) $error = 'No se encontro ninguna boleta con ese codigo.';
     }
 }
 ?>
@@ -38,218 +28,245 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Consulta de Boleta — <?= e($config['nombre_cine'] ?? 'Cine Regio') ?></title>
   <style>
-    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap');
+    :root{
+      --md-primary:#ef5350;
+      --md-surface:#121316;
+      --md-surface-2:#1a1c20;
+      --md-surface-3:#23262d;
+      --md-outline:#3a3f4a;
+      --md-outline-2:#4a5160;
+      --md-on-surface:#f3f4f8;
+      --md-on-surface-2:#b9c0cf;
+      --md-shadow:0 12px 28px rgba(0,0,0,.35);
+      --md-radius-l:24px;
+      --md-radius-m:18px;
+      --md-radius-s:12px;
+    }
 
+    *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
     body {
-      background: #1a1a1a;
-      color: #fff;
-      font-family: Arial, 'Helvetica Neue', sans-serif;
-      min-height: 100vh;
-      padding: 0 0 40px;
+      background:
+        radial-gradient(1200px 700px at 10% -10%, rgba(239,83,80,.15), transparent 60%),
+        radial-gradient(1000px 600px at 100% 0, rgba(255,138,101,.08), transparent 60%),
+        var(--md-surface);
+      color:var(--md-on-surface);
+      font-family:'Manrope', 'Segoe UI', sans-serif;
+      min-height:100vh;
+      padding:0 0 40px;
     }
 
-    /* ── Header ── */
     .site-header {
-      background: #111;
-      border-bottom: 3px solid #cc0000;
-      padding: 16px 32px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
+      background:var(--md-surface-2);
+      border-bottom:1px solid var(--md-outline);
+      box-shadow:var(--md-shadow);
+      padding:16px 24px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      flex-wrap:wrap;
+      gap:12px;
     }
-    .site-header .brand { font-size: 1.5rem; font-weight: 900; letter-spacing: 4px; }
-    .site-header .brand span { color: #cc0000; }
+    .site-header .brand { font-size:1.45rem; font-weight:800; letter-spacing:3px; }
+    .nav-links { display:flex; align-items:center; gap:10px; }
     .nav-links a {
-      color: #aaa; text-decoration: none; margin-left: 20px;
-      font-size: .85rem; letter-spacing: 1px; text-transform: uppercase;
-      transition: color .2s;
+      color:var(--md-on-surface-2);
+      text-decoration:none;
+      font-size:.8rem;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      padding:8px 12px;
+      border-radius:999px;
+      border:1px solid transparent;
+      transition:all .2s;
     }
-    .nav-links a:hover { color: #fff; }
+    .nav-links a:hover { color:var(--md-on-surface); background:var(--md-surface-3); }
     .nav-links .btn-nav {
-      background: #cc0000; color: #fff; padding: 7px 16px;
-      font-size: .8rem; font-weight: 700; letter-spacing: 1px;
-      text-transform: uppercase; border: none; cursor: pointer;
-      text-decoration: none; transition: background .2s;
+      background:var(--md-primary);
+      color:#220f0f;
+      font-weight:700;
+      border:none;
     }
-    .nav-links .btn-nav:hover { background: #e60000; }
+    .nav-links .btn-nav:hover { filter:brightness(1.05); }
 
-    /* ── Hero ── */
-    .hero {
-      text-align: center;
-      padding: 48px 20px 40px;
-    }
-    .hero h1 { font-size: 1.8rem; letter-spacing: 3px; text-transform: uppercase; }
-    .hero p  { color: #888; margin-top: 8px; font-size: .9rem; }
+    .hero { text-align:center; padding:42px 20px 26px; }
+    .hero h1 { font-size:1.9rem; letter-spacing:2px; text-transform:uppercase; }
+    .hero p  { color:var(--md-on-surface-2); margin-top:8px; font-size:.95rem; }
 
-    /* ── Card de búsqueda ── */
     .search-card {
-      max-width: 560px;
-      margin: 0 auto 40px;
-      background: #222;
-      border: 1px solid #333;
-      border-top: 3px solid #cc0000;
-      padding: 32px;
+      max-width:620px;
+      margin:0 auto 28px;
+      background:var(--md-surface-2);
+      border:1px solid var(--md-outline);
+      border-radius:var(--md-radius-m);
+      box-shadow:var(--md-shadow);
+      padding:26px;
     }
 
-    .tipo-tabs { display: flex; margin-bottom: 20px; gap: 0; }
+    .tipo-tabs { display:flex; margin-bottom:16px; gap:8px; }
     .tipo-tabs label {
-      flex: 1; text-align: center; padding: 10px;
-      background: #2a2a2a; border: 1px solid #444;
-      cursor: pointer; font-size: .85rem; letter-spacing: 1px;
-      text-transform: uppercase; color: #888; transition: all .2s;
+      flex:1;
+      text-align:center;
+      padding:10px 12px;
+      background:#1d2027;
+      border:1px solid var(--md-outline);
+      border-radius:999px;
+      cursor:pointer;
+      font-size:.82rem;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      color:var(--md-on-surface-2);
+      transition:all .2s;
     }
-    .tipo-tabs input[type="radio"] { display: none; }
+    .tipo-tabs input[type="radio"] { display:none; }
     .tipo-tabs input:checked + label {
-      background: #cc0000; color: #fff; border-color: #cc0000;
+      background:var(--md-primary);
+      color:#220f0f;
+      border-color:transparent;
+      font-weight:700;
     }
 
-    .search-row { display: flex; gap: 0; }
+    .search-row { display:flex; gap:10px; }
     .search-row input {
-      flex: 1;
-      background: #2a2a2a;
-      border: 1px solid #444;
-      border-right: none;
-      color: #fff;
-      font-size: 1rem;
-      padding: 12px 14px;
-      outline: none;
-      transition: border-color .2s;
+      flex:1;
+      background:#181b22;
+      border:1px solid var(--md-outline);
+      border-radius:12px;
+      color:var(--md-on-surface);
+      font-size:1rem;
+      padding:12px 14px;
+      outline:none;
     }
-    .search-row input:focus { border-color: #cc0000; }
-    .search-row input::placeholder { color: #555; }
+    .search-row input:focus { border-color:var(--md-outline-2); }
+    .search-row input::placeholder { color:#798194; }
     .search-row button {
-      background: #cc0000;
-      color: #fff;
-      border: none;
-      padding: 12px 22px;
-      font-size: 1rem;
-      font-weight: 700;
-      cursor: pointer;
-      letter-spacing: 1px;
-      transition: background .2s;
+      background:var(--md-primary);
+      color:#220f0f;
+      border:none;
+      border-radius:999px;
+      padding:12px 22px;
+      font-size:1rem;
+      font-weight:700;
+      cursor:pointer;
+      letter-spacing:.5px;
+      transition:filter .2s;
     }
-    .search-row button:hover { background: #e60000; }
+    .search-row button:hover { filter:brightness(1.05); }
 
-    /* ── Alertas ── */
     .alert {
-      max-width: 560px;
-      margin: 0 auto 20px;
-      padding: 14px 18px;
-      font-size: .9rem;
+      max-width:620px;
+      margin:0 auto 18px;
+      padding:13px 16px;
+      font-size:.9rem;
+      border-radius:var(--md-radius-s);
+      border:1px solid var(--md-outline-2);
     }
-    .alert-error { background: rgba(204,0,0,.15); border-left: 4px solid #cc0000; color: #ff8080; }
-    .alert-info  { background: rgba(0,100,200,.15); border-left: 4px solid #0066cc; color: #80b3ff; }
+    .alert-error { background:rgba(239,83,80,.15); color:#ffb4ab; }
+    .alert-info  { background:rgba(109,127,255,.14); color:#b7c4ff; }
 
-    /* ── Resultado: Boleta única ── */
-    .boleta-result {
-      max-width: 560px;
-      margin: 0 auto;
-    }
-
+    .boleta-result { max-width:620px; margin:0 auto; }
     .ticket {
-      background: #fff;
-      color: #111;
-      padding: 0;
-      border: 2px solid #cc0000;
-      box-shadow: 0 8px 32px rgba(0,0,0,.5);
-      font-family: Arial, sans-serif;
-      overflow: hidden;
+      background:#fff;
+      color:#111;
+      border:1px solid #d6d6d6;
+      border-radius:var(--md-radius-m);
+      box-shadow:0 10px 26px rgba(0,0,0,.32);
+      font-family:'Manrope', 'Segoe UI', sans-serif;
+      overflow:hidden;
     }
-
     .ticket-header {
-      background: #cc0000;
-      color: #fff;
-      text-align: center;
-      padding: 20px;
+      background:linear-gradient(90deg, #ef5350, #ff8a65);
+      color:#fff;
+      text-align:center;
+      padding:18px;
     }
-    .ticket-header .t-cine { font-size: 1.6rem; font-weight: 900; letter-spacing: 4px; }
-    .ticket-header .t-titulo { font-size: .8rem; letter-spacing: 2px; opacity: .85; margin-top: 2px; }
-
-    .ticket-body { padding: 24px 28px; }
-
+    .ticket-header .t-cine { font-size:1.5rem; font-weight:800; letter-spacing:3px; }
+    .ticket-header .t-titulo { font-size:.78rem; letter-spacing:1.5px; opacity:.9; margin-top:2px; }
+    .ticket-body { padding:22px 24px; }
     .ticket-pelicula {
-      text-align: center;
-      font-size: 1.2rem;
-      font-weight: 700;
-      letter-spacing: 1px;
-      border-bottom: 1px dashed #ccc;
-      padding-bottom: 16px;
-      margin-bottom: 16px;
-      text-transform: uppercase;
+      text-align:center;
+      font-size:1.1rem;
+      font-weight:700;
+      letter-spacing:.5px;
+      border-bottom:1px dashed #c8c8c8;
+      padding-bottom:14px;
+      margin-bottom:14px;
+      text-transform:uppercase;
     }
-
     .ticket-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px 20px;
-      font-size: .87rem;
+      display:grid;
+      grid-template-columns:1fr 1fr;
+      gap:12px 20px;
+      font-size:.86rem;
     }
-    .ticket-field label { display: block; color: #888; font-size: .72rem; text-transform: uppercase; letter-spacing: 1px; }
-    .ticket-field span  { font-weight: 700; font-size: .95rem; }
-
+    .ticket-field label { display:block; color:#6f6f6f; font-size:.71rem; text-transform:uppercase; letter-spacing:1px; }
+    .ticket-field span  { font-weight:700; font-size:.94rem; }
     .ticket-code {
-      text-align: center;
-      margin-top: 20px;
-      padding-top: 16px;
-      border-top: 1px dashed #ccc;
+      text-align:center;
+      margin-top:18px;
+      padding-top:14px;
+      border-top:1px dashed #c8c8c8;
     }
-    .ticket-code .code-label { font-size: .72rem; color: #888; text-transform: uppercase; letter-spacing: 1px; }
+    .ticket-code .code-label { font-size:.72rem; color:#707070; text-transform:uppercase; letter-spacing:1px; }
     .ticket-code .code-num {
-      font-size: 2rem;
-      font-weight: 900;
-      letter-spacing: 6px;
-      color: #cc0000;
-      display: block;
-      margin-top: 4px;
+      font-size:1.9rem;
+      font-weight:900;
+      letter-spacing:5px;
+      color:#d94a4a;
+      display:block;
+      margin-top:4px;
     }
-
     .ticket-estado {
-      text-align: center;
-      padding: 12px;
-      font-weight: 700;
-      font-size: .85rem;
-      letter-spacing: 2px;
-      text-transform: uppercase;
+      text-align:center;
+      padding:11px;
+      font-weight:700;
+      font-size:.82rem;
+      letter-spacing:1.6px;
+      text-transform:uppercase;
     }
-    .estado-pagado   { background: #006600; color: #fff; }
-    .estado-pendiente{ background: #cc0000; color: #fff; }
+    .estado-pagado { background:#1f7a3d; color:#fff; }
+    .estado-pendiente { background:#cf433f; color:#fff; }
 
-    /* ── Tabla de múltiples boletas ── */
     .table-wrap {
-      max-width: 760px;
-      margin: 0 auto;
-      overflow-x: auto;
+      max-width:860px;
+      margin:0 auto;
+      overflow-x:auto;
+      background:var(--md-surface-2);
+      border:1px solid var(--md-outline);
+      border-radius:var(--md-radius-m);
+      box-shadow:var(--md-shadow);
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      background: #222;
-      font-size: .9rem;
-    }
+    table { width:100%; border-collapse:collapse; font-size:.88rem; }
     th {
-      background: #cc0000;
-      color: #fff;
-      padding: 12px 16px;
-      text-align: left;
-      font-size: .78rem;
-      letter-spacing: 1.5px;
-      text-transform: uppercase;
+      background:#2a2f39;
+      color:var(--md-on-surface);
+      padding:12px 14px;
+      text-align:left;
+      font-size:.76rem;
+      letter-spacing:1px;
+      text-transform:uppercase;
+      white-space:nowrap;
     }
     td {
-      padding: 12px 16px;
-      border-bottom: 1px solid #333;
-      color: #ddd;
+      padding:12px 14px;
+      border-bottom:1px solid #2e3440;
+      color:#d6dbea;
+      white-space:nowrap;
     }
-    tr:hover td { background: #2a2a2a; }
+    tr:hover td { background:#21252f; }
 
-    /* ── Responsive ── */
-    @media (max-width: 480px) {
-      .site-header { padding: 14px 16px; }
-      .search-card { padding: 24px 16px; }
-      .ticket-body { padding: 18px 16px; }
-      .ticket-grid { grid-template-columns: 1fr; }
+    @media (max-width: 680px) {
+      .site-header { padding:14px 14px; }
+      .site-header .brand { font-size:1.1rem; letter-spacing:2px; }
+      .hero { padding:28px 14px 20px; }
+      .hero h1 { font-size:1.35rem; letter-spacing:1px; }
+      .search-card { padding:16px; margin:0 10px 20px; }
+      .search-row { flex-direction:column; }
+      .search-row button { width:100%; }
+      .ticket-body { padding:16px 14px; }
+      .ticket-grid { grid-template-columns:1fr; }
+      .alert { margin:0 10px 14px; }
+      .table-wrap { margin:0 10px; }
     }
   </style>
 </head>
@@ -275,27 +292,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <!-- Hero -->
 <div class="hero">
   <h1>🎟 Consulta de Boleta</h1>
-  <p>Busca tu boleta por código único o por cédula de identificación</p>
+  <p>Busca tu boleta por codigo unico</p>
 </div>
 
 <!-- Formulario de búsqueda -->
 <div class="search-card">
   <form method="POST" action="consulta.php">
-    <div class="tipo-tabs">
-      <input type="radio" name="tipo" id="t-codigo" value="codigo"
-             <?= ($tipoBusq === 'codigo') ? 'checked' : '' ?>>
-      <label for="t-codigo">Por Código</label>
-
-      <input type="radio" name="tipo" id="t-cedula" value="cedula"
-             <?= ($tipoBusq === 'cedula') ? 'checked' : '' ?>>
-      <label for="t-cedula">Por Cédula</label>
-    </div>
-
     <div class="search-row">
       <input
         type="text"
         name="busqueda"
-        placeholder="<?= $tipoBusq === 'cedula' ? 'Ej: 1234567890' : 'Ej: 12345678' ?>"
+        placeholder="Ej: 12345678"
         value="<?= e($busqueda) ?>"
         required
         autofocus
@@ -333,24 +340,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <label>Hora</label>
             <span><?= e($config['hora_funcion'] ?? '—') ?></span>
           </div>
-          <div class="ticket-field">
-            <label>Sala</label>
-            <span><?= e($boleta['sala'] ?: '—') ?></span>
-          </div>
-          <div class="ticket-field">
-            <label>Fila / Asiento</label>
-            <span><?= e($boleta['fila'] ?: '—') ?> / <?= e($boleta['asiento'] ?: '—') ?></span>
-          </div>
           <?php if ($boleta['nombre_cliente']): ?>
           <div class="ticket-field">
             <label>Cliente</label>
             <span><?= e($boleta['nombre_cliente']) ?></span>
           </div>
           <?php endif; ?>
-          <div class="ticket-field">
-            <label>Serie</label>
-            <span><?= e($boleta['numero_serie']) ?></span>
-          </div>
           <div class="ticket-field">
             <label>Costo</label>
             <span><?= e($config['costo'] ?? '—') ?></span>
@@ -369,34 +364,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
   </div>
 
-<!-- Resultado: múltiples boletas por cédula -->
-<?php elseif (!empty($boletas)): ?>
-  <div class="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Código</th>
-          <th>Serie</th>
-          <th>Sala</th>
-          <th>Fila</th>
-          <th>Asiento</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($boletas as $b): ?>
-        <tr>
-          <td><strong><?= e($b['codigo']) ?></strong></td>
-          <td><?= e($b['numero_serie']) ?></td>
-          <td><?= e($b['sala'] ?: '—') ?></td>
-          <td><?= e($b['fila'] ?: '—') ?></td>
-          <td><?= e($b['asiento'] ?: '—') ?></td>
-          <td><?= badgeEstado($b['estado']) ?></td>
-        </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
 <?php endif; ?>
 
 </body>

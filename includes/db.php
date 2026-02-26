@@ -1,7 +1,5 @@
 <?php
-// ============================================================
-//  CINE REGIO - Conexión a Base de Datos (PDO)
-// ============================================================
+
 
 define('DB_HOST',    'localhost');
 define('DB_NAME',    'cineregio');

@@ -1,8 +1,5 @@
 <?php
-// ================================================================
-//  CINE REGIO - Generador de PDF (PHP puro, sin dependencias)
-//  Usa FPDF 1.82 incluida en libs/fpdf.php
-// ================================================================
+
 
 require_once __DIR__ . '/../libs/fpdf.php';
 
@@ -46,6 +43,17 @@ function generarBoletasPDF(array $boletas, array $config, string $destino = 'D',
     $pdf->SetMargins(0, 0, 0);
     $pdf->SetAutoPageBreak(false);
     $pdf->SetCompression(true);
+
+    $primera = $boletas[0] ?? [];
+    $tituloPdf = pathinfo($archivo, PATHINFO_FILENAME);
+    if (count($boletas) === 1) {
+        $codigoMeta = trim((string) ($primera['codigo'] ?? ''));
+        $nombreMeta = trim((string) ($primera['nombre_cliente'] ?? ''));
+        if ($nombreMeta !== '') {
+            $tituloPdf = 'Boleta ' . ($codigoMeta !== '' ? $codigoMeta . ' - ' : '') . $nombreMeta;
+        }
+    }
+    $pdf->SetTitle($tituloPdf, true);
 
     foreach ($boletas as $b) {
         // Mezclar config global en la boleta

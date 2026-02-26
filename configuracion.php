@@ -1,7 +1,5 @@
 <?php
-// ============================================================
-//  CINE REGIO - Configuración del Evento (Admin)
-// ============================================================
+
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/db.php';

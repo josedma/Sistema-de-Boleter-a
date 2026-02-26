@@ -1,7 +1,4 @@
 <?php
-// ============================================================
-//  CINE REGIO - Configuración del Evento (Admin)
-// ============================================================
 
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/db.php';
@@ -41,7 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
               WHERE id = 1'
         );
         $stmt->execute($campos);
-        $config = getConfig();   // Refrescar
+        $config = getConfig(); // Refrescar
         $msg    = '✔ Configuración guardada correctamente.';
     }
 }
@@ -53,12 +50,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Configuración — ICC ED</title>
   <style>
+    @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap');
+    :root{
+      --md-primary:#ef5350;
+      --md-surface:#121316;
+      --md-surface-2:#1a1c20;
+      --md-surface-3:#23262d;
+      --md-outline:#3a3f4a;
+      --md-outline-2:#4a5160;
+      --md-on-surface:#f3f4f8;
+      --md-on-surface-2:#b9c0cf;
+      --md-shadow:0 12px 28px rgba(0,0,0,.35);
+      --md-radius-m:18px;
+      --md-radius-s:12px;
+    }
     *, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
-    body { background:#1a1a1a; color:#fff; font-family:Arial,sans-serif; min-height:100vh; }
+    body {
+      background:
+        radial-gradient(1200px 700px at 10% -10%, rgba(239,83,80,.15), transparent 60%),
+        radial-gradient(1000px 600px at 100% 0, rgba(255,138,101,.08), transparent 60%),
+        var(--md-surface);
+      color:var(--md-on-surface);
+      font-family:'Manrope', 'Segoe UI', sans-serif;
+      min-height:100vh;
+    }
 
     .layout { display:flex; min-height:100vh; }
 
-    /* ── Sidebar (igual que dashboard) ── */
+
     .sidebar {
       width:220px; background:#111; border-right:2px solid #cc0000;
       display:flex; flex-direction:column; flex-shrink:0;
@@ -80,7 +99,42 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       font-size:.78rem; color:#555; }
     .sidebar .sidebar-footer a { color:#cc0000; text-decoration:none; }
 
-    /* ── Main ── */
+    /* menú flotante */
+    .mobile-menu-toggle { display:none; }
+    .mobile-fab {
+      display:none; position:fixed; right:14px; bottom:14px; z-index:950;
+      background:#cc0000; color:#fff; border:none; border-radius:999px;
+      padding:10px 14px; font-size:.78rem; font-weight:700; letter-spacing:1px;
+      text-transform:uppercase; cursor:pointer; box-shadow:0 4px 14px rgba(0,0,0,.45);
+    }
+    .mobile-menu-panel {
+      display:none; position:fixed; right:14px; bottom:60px; z-index:950;
+      width:240px; border:1px solid #333; background:#181818;
+      box-shadow:0 8px 24px rgba(0,0,0,.5);
+    }
+    .mobile-menu-title {
+      padding:11px 12px; font-size:.78rem; letter-spacing:1px; text-transform:uppercase;
+      color:#fff; border-left:3px solid #cc0000; background:#202020; font-weight:700;
+      border-bottom:1px solid #333;
+    }
+    .mobile-menu-links a {
+      display:block; padding:10px 12px; color:#aaa; text-decoration:none;
+      font-size:.79rem; letter-spacing:1px; text-transform:uppercase;
+      border-left:3px solid transparent;
+    }
+    .mobile-menu-links a:hover,
+    .mobile-menu-links a.active { color:#fff; background:#1f1f1f; border-left-color:#cc0000; }
+    .mobile-menu-footer {
+      border-top:1px solid #2a2a2a; padding:10px 12px; font-size:.73rem; color:#666;
+    }
+    .mobile-menu-footer a { color:#cc0000; text-decoration:none; }
+    .mobile-menu-close {
+      display:block; width:100%; border:none; border-top:1px solid #2a2a2a;
+      background:#141414; color:#bbb; padding:9px 12px; cursor:pointer;
+      font-size:.74rem; letter-spacing:1px; text-transform:uppercase; text-align:left;
+    }
+
+  
     .main { flex:1; padding:32px; }
     .page-title {
       font-size:1.5rem; font-weight:700; letter-spacing:2px;
@@ -88,7 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       border-bottom:1px solid #333; padding-bottom:12px;
     }
 
-    /* ── Panel ── */
+
     .panel {
       background:#222; border:1px solid #333; border-top:3px solid #cc0000;
       padding:28px; max-width:680px;
@@ -118,7 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .alert-ok  { background:rgba(0,100,0,.2); border-color:#006600; color:#80ff80; }
     .alert-err { background:rgba(204,0,0,.15); border-color:#cc0000; color:#ff8080; }
 
-    /* Preview ticket */
+    /* previsualizar boleta */
     .preview-section { margin-top:32px; }
     .preview-section h3 { font-size:.88rem; letter-spacing:2px; text-transform:uppercase;
       color:#888; margin-bottom:14px; }
@@ -144,10 +198,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     .tp-addr { text-align:center; font-size:.72rem; color:#666;
       padding:8px 12px; border-top:1px solid #eee; }
 
+    .sidebar{
+      background:var(--md-surface-2);
+      border-right:1px solid var(--md-outline);
+      box-shadow:var(--md-shadow);
+    }
+    .sidebar nav a{
+      margin:2px 10px;
+      border-radius:999px;
+      border-left:none;
+      color:var(--md-on-surface-2);
+    }
+    .sidebar nav a:hover, .sidebar nav a.active{
+      color:var(--md-on-surface);
+      background:var(--md-surface-3);
+      border-left:none;
+    }
+    .page-title{
+      border-bottom:1px solid var(--md-outline);
+      letter-spacing:1px;
+    }
+    .panel{
+      background:var(--md-surface-2);
+      border:1px solid var(--md-outline);
+      border-top:none;
+      border-radius:var(--md-radius-m);
+      box-shadow:var(--md-shadow);
+    }
+    .panel h2{ color:#ff8a80; letter-spacing:1px; }
+    .form-group input, .form-group textarea{
+      border-radius:12px;
+      border:1px solid var(--md-outline);
+      border-bottom:1px solid var(--md-outline);
+      background:#181b22;
+      color:var(--md-on-surface);
+      font-family:'Manrope', 'Segoe UI', sans-serif;
+    }
+    .btn{
+      background:var(--md-primary);
+      color:#220f0f;
+      border-radius:999px;
+      letter-spacing:.6px;
+    }
+    .btn:hover{ filter:brightness(1.05); }
+    .alert{
+      border-radius:var(--md-radius-s);
+      border-left:none;
+      border:1px solid var(--md-outline-2);
+    }
+    .mobile-fab{ background:var(--md-primary); color:#220f0f; }
+    .mobile-menu-panel{
+      border-radius:18px;
+      overflow:hidden;
+      border:1px solid var(--md-outline);
+      background:var(--md-surface-2);
+    }
+    .mobile-menu-title{ border-left:none; background:var(--md-surface-3); }
+    .mobile-menu-links a{ border-left:none; }
+    .mobile-menu-links a:hover, .mobile-menu-links a.active{
+      border-left:none;
+      background:#2a2f39;
+    }
+
     @media(max-width:700px){
       .sidebar { display:none; }
-      .main { padding:20px 16px; }
+      .main { padding:20px 16px 78px; }
       .form-grid { grid-template-columns:1fr; }
+      .mobile-fab { display:inline-block; }
+      .mobile-menu-toggle:checked ~ .mobile-menu-panel { display:block; }
     }
   </style>
 </head>
@@ -169,6 +287,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </aside>
 
   <main class="main">
+    <input type="checkbox" id="mobile-menu-toggle" class="mobile-menu-toggle">
+    <label for="mobile-menu-toggle" class="mobile-fab">Menu</label>
+    <div class="mobile-menu-panel">
+      <div class="mobile-menu-title">Modulos del sistema</div>
+      <div class="mobile-menu-links">
+        <a href="dashboard.php">Dashboard</a>
+        <a href="control_ingreso.php">Control de ingreso</a>
+        <a href="configuracion.php" class="active">Configuracion</a>
+        <a href="../consulta.php">Consulta publica</a>
+      </div>
+      <div class="mobile-menu-footer">
+        <?= e($_SESSION['nombre']) ?><br>
+        <a href="../logout.php">Cerrar sesion</a>
+      </div>
+      <label for="mobile-menu-toggle" class="mobile-menu-close">Cerrar menu</label>
+    </div>
+
     <div class="page-title">⚙ Configuración del Evento</div>
 
     <?php if ($msg !== ''): ?>
@@ -233,7 +368,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       </form>
     </div>
 
-    <!-- Vista previa del ticket -->
+    <!-- vista previa boleta-->
     <div class="preview-section">
       <h3>Vista previa del ticket (con valores actuales)</h3>
       <div class="ticket-preview">

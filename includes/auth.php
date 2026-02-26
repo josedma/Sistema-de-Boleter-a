@@ -1,7 +1,5 @@
 <?php
-// ============================================================
-//  CINE REGIO - Funciones de Autenticación
-// ============================================================
+
 
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
@@ -33,7 +31,7 @@ function verificarAdmin(): void
 }
 
 /**
- * Comprueba si hay un usuario logueado (sin redirigir).
+ * Comprueba si hay un usuario logueado.
  */
 function estaLogueado(): bool
 {

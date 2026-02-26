@@ -1,6 +1,5 @@
 <?php
-// Script to detect BOM (Byte Order Mark) in PHP files
-// Recursively searches from current directory
+
 
 $dir = __DIR__;
 $iterator = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($dir));
